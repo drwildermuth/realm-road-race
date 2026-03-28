@@ -18,11 +18,13 @@ export function SetupCount() {
           How many players are in this game?
         </h2>
         <div className="grid grid-cols-2 gap-4">
-          {[3, 4, 5, 6].map(n => (
+          {[2, 3, 4, 5, 6].map(n => (
             <button
               key={n}
               onClick={() => setPlayerCount(n)}
-              className="bg-primary text-primary-foreground font-heading font-bold text-2xl py-4 rounded-lg hover:opacity-90 transition-opacity shadow-md"
+              className={`bg-primary text-primary-foreground font-heading font-bold text-2xl py-4 rounded-lg hover:opacity-90 transition-opacity shadow-md ${
+                n === 2 ? 'col-span-2' : ''
+              }`}
             >
               {n} Players
             </button>

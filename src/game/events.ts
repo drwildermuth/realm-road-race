@@ -1,13 +1,12 @@
-import { Player, StageEvent, EventOption } from './types';
+import { Player, StageEvent } from './types';
 
 function clonePlayer(p: Player): Player {
   return { ...p, decisions: { ...p.decisions } };
 }
 
-function applyGold(p: Player, amount: number): Player {
+export function applyGold(p: Player, amount: number): Player {
   const np = clonePlayer(p);
   if (amount > 0) {
-    // Gain: pay off debt first
     if (np.debt > 0) {
       const debtPay = Math.min(amount, np.debt);
       np.debt -= debtPay;
@@ -16,30 +15,32 @@ function applyGold(p: Player, amount: number): Player {
       np.gold += amount;
     }
   } else {
-    // Loss
     np.gold += amount;
     if (np.gold < 0) {
       np.debt += Math.abs(np.gold);
       np.gold = 0;
     }
   }
-  // Check hardship
   if (np.debt >= 8) np.hardship = true;
   if (np.debt === 0 && np.gold >= 2) np.hardship = false;
   return np;
 }
 
-function borrow(p: Player, needed: number): Player {
+export function borrowForPlayer(p: Player, needed: number): { player: Player; borrowed: boolean; borrowAmount: number; message: string } {
   const np = clonePlayer(p);
   if (np.debt >= 10) {
-    // Can't borrow, penalty
     np.gold = Math.max(0, np.gold - 2);
-    return np;
+    return { player: np, borrowed: false, borrowAmount: 0, message: 'Your debt is too high to borrow. A penalty of 2 gold was applied instead.' };
   }
-  const borrowAmount = needed;
-  np.debt += borrowAmount + 2; // flat interest
+  const total = needed + 2;
+  np.debt += total;
   if (np.debt >= 8) np.hardship = true;
-  return np;
+  return {
+    player: np,
+    borrowed: true,
+    borrowAmount: needed,
+    message: `You borrowed ${needed} gold with +2 interest (total debt increase: ${total}).`,
+  };
 }
 
 function getIncome(p: Player): number {
@@ -57,30 +58,49 @@ function getIncomeLabel(p: Player): string {
   return label;
 }
 
+function classGift(p: Player): number {
+  return p.playerClass === 'Duke' ? 3 : p.playerClass === 'Knight' ? 2 : 1;
+}
+
+function handlePayOrBorrow(p: Player, cost: number): { player: Player; message: string; didBorrow: boolean } {
+  if (p.gold >= cost) {
+    return { player: applyGold(p, -cost), message: `You paid ${cost} gold.`, didBorrow: false };
+  }
+  const missing = cost - p.gold;
+  let np = clonePlayer(p);
+  np.gold = 0;
+  const result = borrowForPlayer(np, missing);
+  return { player: result.player, message: result.message, didBorrow: result.borrowed };
+}
+
 export const STAGES: StageEvent[] = [
-  // Stage 1: Small Gift
+  // Stage 1: Small Gift (class-based)
   {
     id: 1, name: 'A Gift from the Realm', type: 'individual',
-    description: 'A small gift arrives from a distant relative. Every soul in the realm receives a modest blessing.',
-    getOptions: () => [{ label: 'Accept Gift', description: 'Gain 2 gold' }],
-    apply: (p) => ({ player: applyGold(p, 2), message: 'You received 2 gold.' }),
+    description: 'A small gift arrives from a distant relative. The generosity of one\'s kin reflects their station.',
+    getOptions: (p) => {
+      const amount = classGift(p);
+      return [{ label: 'Accept Gift', description: `Gain ${amount} gold` }];
+    },
+    apply: (p) => {
+      const amount = classGift(p);
+      return { player: applyGold(p, amount), message: `You received ${amount} gold. The realm favours those of higher station.` };
+    },
   },
   // Stage 2: Income
   {
     id: 2, name: 'First Harvest', type: 'individual',
-    description: 'The first season of work brings income to each household according to their station.',
+    description: 'The first season of work brings income to each household. Your earnings reflect your place in the realm.',
     getOptions: (p) => [{ label: 'Collect Income', description: `Gain ${getIncome(p)} gold (${getIncomeLabel(p)})` }],
     apply: (p) => {
       const income = getIncome(p);
-      let extra = '';
-      if (p.playerClass === 'Duke') extra = ' Your lands yield generously.';
-      return { player: applyGold(p, income), message: `You earned ${income} gold.${extra}` };
+      return { player: applyGold(p, income), message: `You earned ${income} gold from the season's labour.` };
     },
   },
   // Stage 3: Housing Decision
   {
     id: 3, name: 'Housing Decision', type: 'individual',
-    description: 'Every person needs shelter. How will you house yourself?',
+    description: 'Every soul needs shelter. The roof over your head will shape your future.',
     getOptions: (p) => {
       const canBuild = p.gold >= 6 && p.debt === 0;
       return [
@@ -95,20 +115,20 @@ export const STAGES: StageEvent[] = [
         np.decisions.housing = 'build';
         np.gold -= 6;
         np.passiveIncomeBonus = Math.min(np.passiveIncomeBonus + 1, np.playerClass === 'Duke' ? 3 : 1);
-        return { player: np, message: 'You built a home! Future income increased.' };
+        return { player: np, message: 'You built a sturdy home. Your future income will benefit from this investment.' };
       } else if (choice === 1) {
         np.decisions.housing = 'rent';
-        return { player: applyGold(np, -2), message: 'You rented quarters for 2 gold.' };
+        return { player: applyGold(np, -2), message: 'You rented modest quarters for 2 gold.' };
       } else {
         np.decisions.housing = 'stay';
-        return { player: np, message: 'You stayed with family. Your next income will be reduced.' };
+        return { player: np, message: 'You stayed with family. Cramped quarters will reduce your next income.' };
       }
     },
   },
   // Stage 4: Transport Decision
   {
     id: 4, name: 'Transport Decision', type: 'individual',
-    description: 'Travel is essential in the realm. How will you move?',
+    description: 'Travel across the realm is essential for trade and opportunity. How will you journey?',
     getOptions: (p) => {
       const canBuyHorse = p.gold >= 4 && p.debt === 0;
       return [
@@ -122,48 +142,20 @@ export const STAGES: StageEvent[] = [
       if (choice === 0) {
         np.decisions.transport = 'horse';
         np.gold -= 4;
-        return { player: np, message: 'You bought a fine horse!' };
+        return { player: np, message: 'You purchased a strong horse. It will serve you well on the roads ahead.' };
       } else if (choice === 1) {
         np.decisions.transport = 'rent';
-        return { player: applyGold(np, -2), message: 'You rented transport for 2 gold.' };
+        return { player: applyGold(np, -2), message: 'You rented a cart for the journey. A sensible, if unremarkable, choice.' };
       } else {
         np.decisions.transport = 'walk';
-        return { player: np, message: 'You walk the roads. Your next income will suffer.' };
+        return { player: np, message: 'You walk the dusty roads. Your feet will bear the cost of this thrift.' };
       }
     },
   },
-  // Stage 5: Market Day
+  // Stage 5: Healer Protection
   {
-    id: 5, name: 'Market Day', type: 'individual',
-    description: 'A bustling market brings opportunity to all.',
-    getOptions: () => [{ label: 'Visit Market', description: 'Gain 2 gold' }],
-    apply: (p) => ({ player: applyGold(p, 2), message: 'The market was kind. You gained 2 gold.' }),
-  },
-  // Stage 6: Taxes
-  {
-    id: 6, name: 'Royal Taxes', type: 'global',
-    description: 'The Crown demands its due. All subjects must pay taxes.',
-    getOptions: (p) => {
-      if (p.gold >= 2) return [{ label: 'Pay Taxes', description: 'Lose 2 gold' }];
-      return [{ label: 'Pay Taxes', description: 'You cannot afford this. You will borrow.' }];
-    },
-    apply: (p) => {
-      if (p.gold >= 2) {
-        return { player: applyGold(p, -2), message: 'You paid 2 gold in taxes.' };
-      }
-      const needed = 2 - p.gold;
-      let np = applyGold(clonePlayer(p), -2);
-      if (np.gold < 0) {
-        np = borrow(np, Math.abs(np.gold));
-        np.gold = 0;
-      }
-      return { player: np, message: 'You could not afford taxes and had to borrow.' };
-    },
-  },
-  // Stage 7: Healer Protection
-  {
-    id: 7, name: 'The Healer\'s Offer', type: 'individual',
-    description: 'A traveling healer offers protection against future illness. Will you pay?',
+    id: 5, name: 'The Healer\'s Offer', type: 'individual',
+    description: 'A wandering healer offers protection against future sickness. Prevention is costly, but illness can be ruinous.',
     getOptions: (p) => {
       const canPay = p.gold >= 3;
       return [
@@ -176,18 +168,34 @@ export const STAGES: StageEvent[] = [
       if (choice === 0) {
         np.hasProtection = true;
         np.gold -= 3;
-        return { player: np, message: 'You are now protected by the healer\'s ward.' };
+        return { player: np, message: 'The healer anoints you with protective herbs. You are shielded against future plague.' };
       }
-      return { player: np, message: 'You declined the healer. May fortune favor you.' };
+      return { player: np, message: 'You declined the healer\'s offer. May fortune spare you from sickness.' };
     },
   },
-  // Stage 8: Work Income (modified by earlier decisions)
+  // Stage 6: Taxes (global)
   {
-    id: 8, name: 'Season of Work', type: 'individual',
-    description: 'Another season of labor. Your earnings depend on your station and past choices.',
+    id: 6, name: 'Royal Taxes', type: 'global',
+    description: 'The Crown demands its due. All subjects must render taxes — none are exempt.',
+    getOptions: (p) => {
+      if (p.gold >= 2) return [{ label: 'Pay Taxes', description: 'Lose 2 gold' }];
+      return [{ label: 'Pay Taxes', description: 'You cannot afford this. You will need to borrow.' }];
+    },
+    apply: (p) => {
+      const result = handlePayOrBorrow(p, 2);
+      if (result.didBorrow) {
+        return { player: result.player, message: `The Crown's tax collectors showed no mercy. ${result.message}` };
+      }
+      return { player: result.player, message: 'You paid 2 gold in taxes to the Crown.' };
+    },
+  },
+  // Stage 7: Work Income (modified by earlier decisions)
+  {
+    id: 7, name: 'Season of Work', type: 'individual',
+    description: 'Another season of labour. Your earnings reflect your station and the choices you\'ve made.',
     getOptions: (p) => {
       let income = getIncome(p);
-      let mods: string[] = [];
+      const mods: string[] = [];
       if (p.decisions.housing === 'stay') { income -= 1; mods.push('Stayed with family: -1'); }
       if (p.decisions.transport === 'horse') { income += 1; mods.push('Horse: +1'); }
       if (p.decisions.transport === 'walk') { income -= 1; mods.push('Walking: -1'); }
@@ -202,138 +210,60 @@ export const STAGES: StageEvent[] = [
       if (p.decisions.transport === 'horse') { income += 1; affected = true; }
       if (p.decisions.transport === 'walk') { income -= 1; affected = true; }
       income = Math.max(0, income);
-      const msg = `You earned ${income} gold.` + (affected ? ' This outcome is affected by your earlier decisions.' : '');
+      const msg = `You earned ${income} gold from the season's work.` + (affected ? ' This outcome is affected by your earlier decisions.' : '');
       return { player: applyGold(p, income), message: msg };
     },
   },
-  // Stage 9: Minor Expense
+  // Stage 8: Checkpoint 1
   {
-    id: 9, name: 'Unexpected Expense', type: 'individual',
-    description: 'A sudden cost arises — repairs, fees, or obligations.',
-    getOptions: () => [{ label: 'Pay Expense', description: 'Lose 2 gold' }],
-    apply: (p) => {
-      if (p.gold >= 2) {
-        return { player: applyGold(p, -2), message: 'You paid 2 gold for unexpected expenses.' };
-      }
-      const needed = 2 - p.gold;
-      let np = applyGold(clonePlayer(p), -p.gold);
-      np = borrow(np, needed);
-      return { player: np, message: 'You could not afford the expense and had to borrow.' };
-    },
-  },
-  // Stage 10: Investment Opportunity
-  {
-    id: 10, name: 'Investment Opportunity', type: 'individual',
-    description: 'A merchant offers a lucrative venture. Risk and reward await.',
-    getOptions: (p) => {
-      const canInvest = p.debt === 0 && p.gold >= 3;
-      return [
-        { label: 'Invest 3 Gold', description: 'Win: +6 / Lose: -4', disabled: !canInvest, disabledReason: canInvest ? undefined : 'This option is unavailable due to your financial condition.' },
-        { label: 'Decline', description: 'Play it safe.' },
-      ];
-    },
-    apply: (p, choice) => {
-      if (choice === 0) {
-        const win = Math.random() > 0.5;
-        const np = applyGold(clonePlayer(p), -3);
-        if (win) {
-          return { player: applyGold(np, 6), message: 'Your investment paid off! You gained 6 gold.' };
-        }
-        return { player: applyGold(np, -4), message: 'Your investment failed. You lost an additional 4 gold.' };
-      }
-      return { player: clonePlayer(p), message: 'You declined the investment.' };
-    },
-  },
-  // Stage 11: Checkpoint (handled specially in UI)
-  {
-    id: 11, name: 'Mid-Journey Checkpoint', type: 'checkpoint',
-    description: 'The realm pauses to take stock. Review where each soul stands.',
+    id: 8, name: 'Mid-Journey Checkpoint', type: 'checkpoint',
+    description: 'The realm pauses to take stock. The council reviews where each soul stands.',
     getOptions: () => [{ label: 'Continue', description: 'Review status and move on' }],
     apply: (p) => ({ player: clonePlayer(p), message: '' }),
   },
-  // Stage 12: Illness
+  // Stage 9: Illness
   {
-    id: 12, name: 'Plague Sweeps the Land', type: 'individual',
-    description: 'A terrible illness spreads through the realm. Those without protection suffer greatly.',
+    id: 9, name: 'Plague Sweeps the Land', type: 'individual',
+    description: 'A sickness spreads through the villages after a harsh winter. Those without protection suffer greatly.',
     getOptions: (p) => {
-      if (p.hasProtection) return [{ label: 'You are Protected', description: 'The healer\'s ward shields you.' }];
-      return [{ label: 'Suffer Illness', description: 'Lose 5 gold or borrow' }];
+      if (p.hasProtection) return [{ label: 'You are Protected', description: 'The healer\'s ward shields you from harm.' }];
+      return [{ label: 'Suffer Illness', description: 'You fall gravely ill. Lose 5 gold or borrow.' }];
     },
     apply: (p) => {
       if (p.hasProtection) {
-        return { player: clonePlayer(p), message: 'The healer\'s protection saved you! This outcome is affected by your earlier decision.' };
+        return { player: clonePlayer(p), message: 'The healer\'s protection saved you from the plague. This outcome is affected by your earlier decision.' };
       }
-      if (p.gold >= 5) {
-        return { player: applyGold(p, -5), message: 'Illness struck hard. You lost 5 gold. This outcome is affected by your earlier decision.' };
-      }
-      const needed = 5 - p.gold;
-      let np = applyGold(clonePlayer(p), -p.gold);
-      np.gold = 0;
-      np = borrow(np, needed);
-      return { player: np, message: 'Illness devastated you. You had to borrow to survive. This outcome is affected by your earlier decision.' };
+      const result = handlePayOrBorrow(p, 5);
+      return { player: result.player, message: `You fell gravely ill and must pay for treatment. ${result.message} This outcome is affected by your earlier decision.` };
     },
   },
-  // Stage 13: Housing Consequence
+  // Stage 10: Housing Consequence
   {
-    id: 13, name: 'Shelter\'s Reward', type: 'individual',
-    description: 'Your housing choice bears fruit — or withers.',
+    id: 10, name: 'Shelter\'s Reward', type: 'individual',
+    description: 'The seasons have passed and your housing choice now bears fruit — or withers.',
     getOptions: (p) => {
-      if (p.decisions.housing === 'build') return [{ label: 'Home Pays Off', description: 'Gain 2 gold' }];
-      if (p.decisions.housing === 'stay') return [{ label: 'Cramped Living', description: 'Lose 1 gold' }];
-      return [{ label: 'Renting Along', description: 'No change' }];
+      if (p.decisions.housing === 'build') return [{ label: 'Home Pays Off', description: 'Your home investment returns 2 gold.' }];
+      if (p.decisions.housing === 'stay') return [{ label: 'Cramped Living', description: 'Living in cramped quarters costs you 1 gold.' }];
+      return [{ label: 'Renting Along', description: 'Renting keeps you stable. No change.' }];
     },
     apply: (p) => {
       if (p.decisions.housing === 'build') {
-        return { player: applyGold(p, 2), message: 'Your home investment paid off! +2 gold. This outcome is affected by your earlier decision.' };
+        return { player: applyGold(p, 2), message: 'Your home proved a wise investment. +2 gold. This outcome is affected by your earlier decision.' };
       }
       if (p.decisions.housing === 'stay') {
-        return { player: applyGold(p, -1), message: 'Cramped living costs you. -1 gold. This outcome is affected by your earlier decision.' };
+        return { player: applyGold(p, -1), message: 'Cramped family quarters took their toll. -1 gold. This outcome is affected by your earlier decision.' };
       }
-      return { player: clonePlayer(p), message: 'Renting keeps you steady. No change. This outcome is affected by your earlier decision.' };
+      return { player: clonePlayer(p), message: 'Your rented quarters served you adequately. This outcome is affected by your earlier decision.' };
     },
   },
-  // Stage 14: Transport Consequence
+  // Stage 11: Community Decision
   {
-    id: 14, name: 'Roads Traveled', type: 'individual',
-    description: 'Your choice of travel now shows its impact.',
-    getOptions: (p) => {
-      if (p.decisions.transport === 'horse') return [{ label: 'Swift Journey', description: 'Gain 1 gold' }];
-      if (p.decisions.transport === 'walk') return [{ label: 'Weary Roads', description: 'Lose 1 gold' }];
-      return [{ label: 'Steady Travel', description: 'No change' }];
-    },
-    apply: (p) => {
-      if (p.decisions.transport === 'horse') {
-        return { player: applyGold(p, 1), message: 'Your horse brought advantage! +1 gold. This outcome is affected by your earlier decision.' };
-      }
-      if (p.decisions.transport === 'walk') {
-        return { player: applyGold(p, -1), message: 'Walking cost you time and energy. -1 gold. This outcome is affected by your earlier decision.' };
-      }
-      return { player: clonePlayer(p), message: 'Rented transport served you adequately. This outcome is affected by your earlier decision.' };
-    },
-  },
-  // Stage 15: Debt Pressure
-  {
-    id: 15, name: 'The Moneylender Calls', type: 'individual',
-    description: 'Those who owe debts feel the weight of their burden.',
-    getOptions: (p) => {
-      if (p.debt > 0) return [{ label: 'Debt Pressure', description: 'Lose 2 gold' }];
-      return [{ label: 'No Debts', description: 'You owe nothing. Continue freely.' }];
-    },
-    apply: (p) => {
-      if (p.debt > 0) {
-        return { player: applyGold(p, -2), message: 'Your debts weigh heavily. You lost 2 additional gold.' };
-      }
-      return { player: clonePlayer(p), message: 'You owe nothing. You continue unencumbered.' };
-    },
-  },
-  // Stage 16: Community Decision
-  {
-    id: 16, name: 'Community Gathering', type: 'individual',
-    description: 'The village calls for contributions to a shared endeavor.',
+    id: 11, name: 'Community Gathering', type: 'individual',
+    description: 'The village calls for contributions to rebuild the common well. Those who give now may benefit later.',
     getOptions: (p) => {
       const canPay = p.gold >= 2;
       return [
-        { label: 'Contribute 2 Gold', description: 'Pay now to gain 3 later.', disabled: !canPay, disabledReason: canPay ? undefined : 'This option is unavailable due to your financial condition.' },
+        { label: 'Contribute 2 Gold', description: 'Pay now. Gain 3 gold later.', disabled: !canPay, disabledReason: canPay ? undefined : 'This option is unavailable due to your financial condition.' },
         { label: 'Decline', description: 'Keep your gold. No future benefit.' },
       ];
     },
@@ -342,46 +272,57 @@ export const STAGES: StageEvent[] = [
       if (choice === 0) {
         np.decisions.community = 'pay';
         np.gold -= 2;
-        return { player: np, message: 'You contributed to the community. A reward will come later.' };
+        return { player: np, message: 'You contributed to the village well. The community will remember your generosity.' };
       }
       np.decisions.community = 'skip';
-      return { player: np, message: 'You kept your gold and declined to contribute.' };
+      return { player: np, message: 'You kept your gold. The village remembers those who did not contribute.' };
     },
   },
-  // Stage 17: Second checkpoint (handled in UI)
+  // Stage 12: Checkpoint 2
   {
-    id: 17, name: 'Second Checkpoint', type: 'checkpoint',
-    description: 'The realm pauses again. Review each player\'s standing.',
+    id: 12, name: 'Second Checkpoint', type: 'checkpoint',
+    description: 'The realm pauses once more. The council reviews each player\'s standing before the final stretch.',
     getOptions: () => [{ label: 'Continue', description: 'Review status and move on' }],
     apply: (p) => ({ player: clonePlayer(p), message: '' }),
   },
-  // Stage 18: Lottery
+  // Stage 13: Debt Pressure + Transport Consequence
   {
-    id: 18, name: 'The Grand Lottery', type: 'individual',
-    description: 'A rare chance at fortune! But only if you can afford the entry.',
+    id: 13, name: 'The Moneylender\'s Shadow', type: 'individual',
+    description: 'Debts are called in and the roads reveal their toll. Your past choices shape this moment.',
     getOptions: (p) => {
-      const canPlay = p.gold >= 3;
-      return [
-        { label: 'Enter Lottery (1 Gold)', description: 'Win: +6 / Lose: nothing extra', disabled: !canPlay, disabledReason: canPlay ? undefined : 'This option is unavailable due to your financial condition.' },
-        { label: 'Skip', description: 'Not worth the risk.' },
-      ];
+      const parts: string[] = [];
+      if (p.debt > 0) parts.push('Debt penalty: -2 gold');
+      if (p.decisions.transport === 'horse') parts.push('Horse advantage: +1 gold');
+      if (p.decisions.transport === 'walk') parts.push('Walking penalty: -1 gold');
+      if (parts.length === 0) parts.push('No debts or transport effects');
+      return [{ label: 'Face Consequences', description: parts.join('. ') + '.' }];
     },
-    apply: (p, choice) => {
-      if (choice === 0) {
-        const np = applyGold(clonePlayer(p), -1);
-        const win = Math.random() > 0.6;
-        if (win) {
-          return { player: applyGold(np, 6), message: 'Fortune smiles! You won the lottery! +6 gold!' };
-        }
-        return { player: np, message: 'The lottery was not kind. You lost your entry fee.' };
+    apply: (p) => {
+      let np = clonePlayer(p);
+      let msg = '';
+      let affected = false;
+      if (p.debt > 0) {
+        np = applyGold(np, -2);
+        msg += 'Your debts weigh heavily. -2 gold penalty. ';
       }
-      return { player: clonePlayer(p), message: 'You skipped the lottery.' };
+      if (p.decisions.transport === 'horse') {
+        np = applyGold(np, 1);
+        msg += 'Your horse brought advantage. +1 gold. ';
+        affected = true;
+      } else if (p.decisions.transport === 'walk') {
+        np = applyGold(np, -1);
+        msg += 'Walking cost you time and energy. -1 gold. ';
+        affected = true;
+      }
+      if (!msg) msg = 'You continue unencumbered. ';
+      if (affected) msg += 'This outcome is affected by your earlier decisions.';
+      return { player: np, message: msg.trim() };
     },
   },
-  // Stage 19: Major Expense + Community Payoff + Income
+  // Stage 14: Major Expense + Community Payoff + Income
   {
-    id: 19, name: 'The Great Reckoning', type: 'individual',
-    description: 'A major expense demands payment. Community contributors receive their reward. Final work income arrives.',
+    id: 14, name: 'The Great Reckoning', type: 'individual',
+    description: 'A major expense demands payment. Community contributors receive their reward. The season\'s final income arrives.',
     getOptions: (p) => {
       const communityGain = p.decisions.community === 'pay' ? 3 : 0;
       let income = p.playerClass === 'Duke' ? 4 : p.playerClass === 'Knight' ? 2 : 1;
@@ -393,28 +334,26 @@ export const STAGES: StageEvent[] = [
     apply: (p) => {
       let np = applyGold(clonePlayer(p), -4);
       const communityGain = p.decisions.community === 'pay' ? 3 : 0;
-      if (communityGain > 0) {
-        np = applyGold(np, communityGain);
-      }
+      if (communityGain > 0) np = applyGold(np, communityGain);
       let income = p.playerClass === 'Duke' ? 4 : p.playerClass === 'Knight' ? 2 : 1;
       income += p.passiveIncomeBonus;
       if (p.hardship) income = Math.max(0, income - 1);
       np = applyGold(np, income);
-      let msg = `Major expense: -4 gold.`;
-      if (communityGain > 0) msg += ` Community reward: +${communityGain}. This outcome is affected by your earlier decision.`;
-      msg += ` Work income: +${income}.`;
+      let msg = 'A heavy expense of 4 gold falls upon you.';
+      if (communityGain > 0) msg += ` The community repays your generosity: +${communityGain} gold. This outcome is affected by your earlier decision.`;
+      msg += ` Season's income: +${income} gold.`;
       return { player: np, message: msg };
     },
   },
-  // Stage 20: Final Investment
+  // Stage 15: Final Investment
   {
-    id: 20, name: 'Final Gambit', type: 'individual',
-    description: 'One last chance to invest. The stakes are highest now.',
+    id: 15, name: 'Final Gambit', type: 'individual',
+    description: 'One last opportunity to risk your fortune. The stakes are at their highest as the journey nears its end.',
     getOptions: (p) => {
       const canInvest = p.debt === 0 && p.gold >= 4;
       return [
         { label: 'Invest 4 Gold', description: 'Win: +8 / Lose: -4', disabled: !canInvest, disabledReason: canInvest ? undefined : 'This option is unavailable due to your financial condition.' },
-        { label: 'Hold Steady', description: 'Keep what you have.' },
+        { label: 'Hold Steady', description: 'Keep what you have. No risk, no reward.' },
       ];
     },
     apply: (p, choice) => {
@@ -422,11 +361,11 @@ export const STAGES: StageEvent[] = [
         const np = applyGold(clonePlayer(p), -4);
         const win = Math.random() > 0.5;
         if (win) {
-          return { player: applyGold(np, 8), message: 'Your final investment paid off brilliantly! +8 gold!' };
+          return { player: applyGold(np, 8), message: 'Your final gambit paid off brilliantly! Fortune favours you. +8 gold!' };
         }
-        return { player: applyGold(np, -4), message: 'Your final investment failed. -4 additional gold.' };
+        return { player: applyGold(np, -4), message: 'Your final gambit failed. The realm is unforgiving. -4 additional gold.' };
       }
-      return { player: clonePlayer(p), message: 'You held steady. No risks taken.' };
+      return { player: clonePlayer(p), message: 'You held steady, keeping what you have. The journey ends here.' };
     },
   },
 ];

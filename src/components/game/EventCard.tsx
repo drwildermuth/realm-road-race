@@ -25,7 +25,7 @@ export function EventCard() {
     <div className="bg-card border-2 border-border rounded-lg p-6 shadow-lg animate-fade-in">
       <div className="flex items-center gap-2 mb-1">
         <span className="text-xs font-heading font-semibold text-muted-foreground">
-          Stage {player.position + 1} of 20
+          Stage {player.position + 1} of 15
         </span>
         {currentStage.type === 'global' && (
           <span className="text-xs bg-secondary/20 text-secondary px-2 py-0.5 rounded font-semibold">
@@ -34,7 +34,16 @@ export function EventCard() {
         )}
       </div>
       <h2 className="text-2xl font-heading font-bold text-primary mb-2">{currentStage.name}</h2>
-      <p className="text-lg font-body text-foreground mb-5">{currentStage.description}</p>
+      <p className="text-lg font-body text-foreground mb-4">{currentStage.description}</p>
+
+      {/* Player Decision prompt */}
+      {!chosen && (
+        <div className="bg-secondary/10 border border-secondary/30 rounded-lg px-4 py-2 mb-4">
+          <p className="font-heading font-bold text-secondary text-base">
+            Player Decision: {player.title}, choose your action.
+          </p>
+        </div>
+      )}
 
       {!chosen ? (
         <div className="space-y-3">

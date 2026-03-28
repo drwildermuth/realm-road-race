@@ -2,9 +2,9 @@ import { useGame } from '@/game/GameContext';
 import { STAGES } from '@/game/events';
 
 const STAGE_ICONS: Record<number, string> = {
-  1: '🎁', 2: '🌾', 3: '🏠', 4: '🐴', 5: '🏪', 6: '👑', 7: '⚕️', 8: '⚒️',
-  9: '💸', 10: '📈', 11: '📋', 12: '🤒', 13: '🏡', 14: '🛤️', 15: '💰',
-  16: '🤝', 17: '📋', 18: '🎲', 19: '⚖️', 20: '🏆',
+  1: '🎁', 2: '🌾', 3: '🏠', 4: '🐴', 5: '⚕️', 6: '👑', 7: '⚒️',
+  8: '📋', 9: '🤒', 10: '🏡', 11: '🤝', 12: '📋', 13: '💸',
+  14: '⚖️', 15: '🏆',
 };
 
 export function GameBoard() {
@@ -19,7 +19,6 @@ export function GameBoard() {
           const stageNum = i + 1;
           const isCurrentStage = currentPlayer?.position === i;
           const isPast = currentPlayer?.position > i;
-          // Check which players are on this stage
           const playersHere = players.filter(p => p.position === i);
 
           return (
@@ -43,7 +42,6 @@ export function GameBoard() {
             </div>
           );
         })}
-        {/* Finish */}
         <div className="w-10 h-10 rounded flex items-center justify-center text-xs font-bold bg-muted text-muted-foreground border border-border" title="End">
           🏁
         </div>
