@@ -1,16 +1,28 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { GameProvider, useGame } from '@/game/GameContext';
+import { SetupCount } from '@/components/game/SetupCount';
+import { SetupPlayers } from '@/components/game/SetupPlayers';
+import { GameScreen } from '@/components/game/GameScreen';
+import { FinalResults } from '@/components/game/FinalResults';
+import { GameRules } from '@/components/game/GameRules';
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+function GameRouter() {
+  const { phase } = useGame();
+
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
-    </div>
+    <>
+      <GameRules />
+      {phase === 'setup-count' && <SetupCount />}
+      {phase === 'setup-players' && <SetupPlayers />}
+      {phase === 'playing' && <GameScreen />}
+      {phase === 'finished' && <FinalResults />}
+    </>
   );
-};
+}
 
-const Index = PlaceholderIndex;
+const Index = () => (
+  <GameProvider>
+    <GameRouter />
+  </GameProvider>
+);
 
 export default Index;

@@ -9,6 +9,7 @@ interface GameState {
   currentPlayerIndex: number;
   lastMessage: string;
   showCheckpoint: boolean;
+  pendingRoles: PlayerClass[];
 }
 
 interface GameContextType extends GameState {
@@ -48,50 +49,50 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     currentPlayerIndex: 0,
     lastMessage: '',
     showCheckpoint: false,
+    pendingRoles: [],
   });
-
-  const [playerCount, setPlayerCountState] = useState(0);
-  const [pendingRoles, setPendingRoles] = useState<PlayerClass[]>([]);
 
   const setPlayerCount = useCallback((count: number) => {
     const roles = getRoleDistribution(count);
-    setPlayerCountState(count);
-    setPendingRoles(roles);
     resetNamePool();
-    setState(prev => ({ ...prev, phase: 'setup-players' }));
+    setState(prev => ({ ...prev, phase: 'setup-players', pendingRoles: roles }));
   }, []);
 
   const setupPlayers = useCallback((configs: { name: string; gender: Gender }[]) => {
-    const players: Player[] = configs.map((cfg, i) => {
-      const pc = pendingRoles[i];
-      const name = cfg.name || getRandomName();
-      const title = generateTitle(name, pc, cfg.gender);
+    setState(prev => {
+      const players: Player[] = configs.map((cfg, i) => {
+        const pc = prev.pendingRoles[i];
+        const name = cfg.name || getRandomName();
+        const title = generateTitle(name, pc, cfg.gender);
+        return {
+          id: i,
+          name,
+          gender: cfg.gender,
+          playerClass: pc,
+          title,
+          gold: getStartingGold(pc),
+          debt: 0,
+          hasProtection: false,
+          passiveIncomeBonus: getStartingPassive(pc),
+          hardship: false,
+          position: 0,
+          decisions: {},
+        };
+      });
       return {
-        id: i,
-        name,
-        gender: cfg.gender,
-        playerClass: pc,
-        title,
-        gold: getStartingGold(pc),
-        debt: 0,
-        hasProtection: false,
-        passiveIncomeBonus: getStartingPassive(pc),
-        hardship: false,
-        position: 0,
-        decisions: {},
+        ...prev,
+        phase: 'playing' as GamePhase,
+        players,
+        currentPlayerIndex: 0,
+        lastMessage: '',
+        showCheckpoint: false,
       };
     });
-    setState({
-      phase: 'playing',
-      players,
-      currentPlayerIndex: 0,
-      lastMessage: '',
-      showCheckpoint: false,
-    });
-  }, [pendingRoles]);
+  }, []);
 
-  const currentStage = state.phase === 'playing' && state.players.length > 0
-    ? STAGES[state.players[state.currentPlayerIndex]?.position] ?? null
+  const currentPlayer = state.players[state.currentPlayerIndex];
+  const currentStage = state.phase === 'playing' && currentPlayer
+    ? STAGES[currentPlayer.position] ?? null
     : null;
 
   const makeChoice = useCallback((choiceIndex: number) => {
@@ -106,13 +107,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const newPlayers = [...prev.players];
       newPlayers[prev.currentPlayerIndex] = updatedPlayer;
 
-      // Check if this was a global event - apply to others too
-      // (We process one at a time per spec, so just move to next player)
-      
-      // Check if checkpoint
       const isCheckpoint = stage.type === 'checkpoint';
-      
-      // Check if game is finished
       const allDone = newPlayers.every(p => p.position >= STAGES.length);
       
       return {
@@ -120,14 +115,24 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         players: newPlayers,
         lastMessage: message,
         showCheckpoint: isCheckpoint,
-        phase: allDone ? 'finished' : 'playing',
+        phase: allDone ? 'finished' as GamePhase : prev.phase,
       };
     });
   }, []);
 
   const nextPlayer = useCallback(() => {
     setState(prev => {
-      const nextIdx = (prev.currentPlayerIndex + 1) % prev.players.length;
+      // Find next player who still has stages left
+      let nextIdx = (prev.currentPlayerIndex + 1) % prev.players.length;
+      let attempts = 0;
+      while (prev.players[nextIdx].position >= STAGES.length && attempts < prev.players.length) {
+        nextIdx = (nextIdx + 1) % prev.players.length;
+        attempts++;
+      }
+      // Check if all done
+      if (attempts >= prev.players.length) {
+        return { ...prev, phase: 'finished' as GamePhase };
+      }
       return { ...prev, currentPlayerIndex: nextIdx, lastMessage: '' };
     });
   }, []);
@@ -143,6 +148,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       currentPlayerIndex: 0,
       lastMessage: '',
       showCheckpoint: false,
+      pendingRoles: [],
     });
   }, []);
 

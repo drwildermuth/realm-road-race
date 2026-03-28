@@ -12,59 +12,16 @@ const CLASS_CREST: Record<PlayerClass, string> = {
   Peasant: crestPeasant,
 };
 
-const CLASS_COLORS: Record<PlayerClass, string> = {
+const CLASS_BORDER: Record<PlayerClass, string> = {
   Duke: 'border-secondary',
   Knight: 'border-realm-green',
   Peasant: 'border-border',
 };
 
-function getRoleDistribution(count: number): PlayerClass[] {
-  if (count === 3) return ['Duke', 'Peasant', 'Peasant'];
-  if (count === 4) return ['Duke', 'Knight', 'Peasant', 'Peasant'];
-  if (count === 5) return ['Duke', 'Knight', 'Peasant', 'Peasant', 'Peasant'];
-  return ['Duke', 'Knight', 'Knight', 'Peasant', 'Peasant', 'Peasant'];
-}
-
 export function SetupPlayers() {
-  const { setupPlayers, players } = useGame();
-  // Infer count from how many players will be set up
-  // We need to know the count - get it from the pending roles
-  const count = players.length || 0;
-
-  // We'll use a local state approach since we don't have count directly
-  return <SetupPlayersInner />;
-}
-
-function SetupPlayersInner() {
-  const { setupPlayers } = useGame();
-  // We need to reconstruct count from URL or state - let's use a simpler approach
-  // The GameContext should expose playerCount, but for now let's derive from phase
-  
-  return <SetupForm />;
-}
-
-function SetupForm() {
-  const game = useGame();
-  
-  // We need player count - let's store it. The context moves to setup-players after setPlayerCount.
-  // We'll read pendingRoles length... but it's not exposed. Let's add a workaround.
-  // Actually let's just make this component receive the count from parent or detect from context.
-  // Since we can't easily, let's ask the user again or store in localStorage.
-  // Better approach: expose roles in context. For now, let's use a simple state.
-  
-  const [count] = useState(() => {
-    // This is set when we enter setup-players phase
-    return 4; // default, will be overridden
-  });
-
-  return null; // This needs rethinking
-}
-
-// Let me restructure this properly
-export function SetupPlayersForm({ roles }: { roles: PlayerClass[] }) {
-  const { setupPlayers } = useGame();
+  const { pendingRoles, setupPlayers } = useGame();
   const [configs, setConfigs] = useState<{ name: string; gender: Gender }[]>(
-    roles.map(() => ({ name: '', gender: 'Man' as Gender }))
+    pendingRoles.map(() => ({ name: '', gender: 'Man' as Gender }))
   );
 
   const updateConfig = (index: number, field: 'name' | 'gender', value: string) => {
@@ -76,7 +33,6 @@ export function SetupPlayersForm({ roles }: { roles: PlayerClass[] }) {
   };
 
   const handleSubmit = () => {
-    // Fill in random names for empty ones
     const finalConfigs = configs.map(c => ({
       ...c,
       name: c.name.trim() || getRandomName(),
@@ -86,19 +42,20 @@ export function SetupPlayersForm({ roles }: { roles: PlayerClass[] }) {
 
   return (
     <div className="flex flex-col items-center min-h-screen p-6 animate-fade-in">
-      <h1 className="text-3xl md:text-4xl font-heading font-bold text-primary mb-8">
+      <h1 className="text-3xl md:text-4xl font-heading font-bold text-primary mb-2">
         Assemble the Council
       </h1>
+      <p className="font-body text-lg text-muted-foreground mb-8">Name your players and choose their presentation.</p>
       <div className="grid gap-4 w-full max-w-4xl md:grid-cols-2 lg:grid-cols-3">
-        {roles.map((role, i) => (
-          <div key={i} className={`bg-card border-2 ${CLASS_COLORS[role]} rounded-lg p-5 shadow-md`}>
+        {pendingRoles.map((role, i) => (
+          <div key={i} className={`bg-card border-2 ${CLASS_BORDER[role]} rounded-lg p-5 shadow-md`}>
             <div className="flex items-center gap-3 mb-4">
               <img src={CLASS_CREST[role]} alt="" className="w-12 h-12" width={48} height={48} />
               <div>
                 <span className="font-heading font-bold text-lg text-primary">Player {i + 1}</span>
-                <span className={`block text-sm font-semibold ${role === 'Duke' ? 'text-secondary' : role === 'Knight' ? 'text-realm-green' : 'text-muted-foreground'}`}>
-                  {role}
-                </span>
+                <span className={`block text-sm font-semibold ${
+                  role === 'Duke' ? 'text-secondary' : role === 'Knight' ? 'text-realm-green' : 'text-muted-foreground'
+                }`}>{role} • {role === 'Duke' ? '15 gold' : role === 'Knight' ? '9 gold' : '7 gold'}</span>
               </div>
             </div>
             <input
