@@ -9,8 +9,7 @@ export function GameScreen() {
   const { players, currentPlayerIndex, showCheckpoint, currentStage } = useGame();
   const currentPlayer = players[currentPlayerIndex];
 
-  // If player has completed all stages, auto-advance
-  const allDone = currentPlayer && currentPlayer.position >= 20;
+  const allDone = currentPlayer && currentPlayer.position >= 15;
 
   return (
     <div className="min-h-screen p-4 md:p-6">
@@ -26,7 +25,7 @@ export function GameScreen() {
           Current Player: {currentPlayer?.title}
         </span>
         <span className="text-sm font-body opacity-80">
-          {currentPlayer?.playerClass} • Stage {(currentPlayer?.position ?? 0) + 1}/20
+          {currentPlayer?.playerClass} • Stage {(currentPlayer?.position ?? 0) + 1}/15
         </span>
       </div>
 

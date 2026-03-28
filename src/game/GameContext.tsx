@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { Player, PlayerClass, Gender, GamePhase } from './types';
-import { STAGES } from './events';
+import { STAGES, applyGold, borrowForPlayer } from './events';
 import { generateTitle, getRandomName, resetNamePool } from './names';
 
 interface GameState {
@@ -25,6 +25,7 @@ interface GameContextType extends GameState {
 const GameContext = createContext<GameContextType | null>(null);
 
 function getRoleDistribution(count: number): PlayerClass[] {
+  if (count === 2) return ['Duke', 'Peasant'];
   if (count === 3) return ['Duke', 'Peasant', 'Peasant'];
   if (count === 4) return ['Duke', 'Knight', 'Peasant', 'Peasant'];
   if (count === 5) return ['Duke', 'Knight', 'Peasant', 'Peasant', 'Peasant'];
@@ -100,16 +101,25 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const player = prev.players[prev.currentPlayerIndex];
       const stage = STAGES[player.position];
       if (!stage) return prev;
-      
+
       const { player: updatedPlayer, message } = stage.apply(player, choiceIndex);
       updatedPlayer.position = player.position + 1;
-      
+
       const newPlayers = [...prev.players];
       newPlayers[prev.currentPlayerIndex] = updatedPlayer;
 
+      // Interest flow: if borrowing occurred (debt increased), Duke gets +1
+      const debtIncrease = updatedPlayer.debt - player.debt;
+      if (debtIncrease > 0 && updatedPlayer.playerClass !== 'Duke') {
+        const dukeIdx = newPlayers.findIndex(p => p.playerClass === 'Duke');
+        if (dukeIdx >= 0) {
+          newPlayers[dukeIdx] = applyGold({ ...newPlayers[dukeIdx], decisions: { ...newPlayers[dukeIdx].decisions } }, 1);
+        }
+      }
+
       const isCheckpoint = stage.type === 'checkpoint';
       const allDone = newPlayers.every(p => p.position >= STAGES.length);
-      
+
       return {
         ...prev,
         players: newPlayers,
@@ -122,14 +132,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const nextPlayer = useCallback(() => {
     setState(prev => {
-      // Find next player who still has stages left
       let nextIdx = (prev.currentPlayerIndex + 1) % prev.players.length;
       let attempts = 0;
       while (prev.players[nextIdx].position >= STAGES.length && attempts < prev.players.length) {
         nextIdx = (nextIdx + 1) % prev.players.length;
         attempts++;
       }
-      // Check if all done
       if (attempts >= prev.players.length) {
         return { ...prev, phase: 'finished' as GamePhase };
       }
