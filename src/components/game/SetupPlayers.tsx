@@ -40,7 +40,8 @@ export function SetupPlayers() {
       <p className="font-body text-lg text-muted-foreground mb-8">Name your players and choose their presentation.</p>
       <div className="grid gap-4 w-full max-w-4xl md:grid-cols-2 lg:grid-cols-3">
         {pendingRoles.map((role, i) => {
-          const portraitKey = getPortraitKey(role, configs[i].gender);
+          const uniqueKeys = assignUniquePortraits(pendingRoles, configs.map(c => c.gender));
+          const portraitKey = uniqueKeys[i];
           const { src: imageSrc, isPortrait } = getPlayerImage(portraitKey, role);
           const classLabel = getClassLabel(role, configs[i].gender);
           return (
