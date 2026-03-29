@@ -34,6 +34,7 @@ export interface StageEvent {
   name: string;
   description: string;
   type: 'individual' | 'global' | 'checkpoint';
+  eventType: 'decision' | 'consequence' | 'checkpoint';
   getOptions: (player: Player) => EventOption[];
   apply: (player: Player, choiceIndex: number) => { player: Player; message: string };
 }
