@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { Player, PlayerClass, Gender, GamePhase } from './types';
-import { STAGES, applyGold, borrowForPlayer } from './events';
-import { generateTitle, getRandomName, resetNamePool } from './names';
+import { STAGES, applyGold } from './events';
+import { generateTitle, getRandomName, resetNamePool, generateBackgroundStory, getPortraitKey } from './names';
 
 interface GameState {
   phase: GamePhase;
@@ -77,6 +77,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           passiveIncomeBonus: getStartingPassive(pc),
           hardship: false,
           position: 0,
+          backgroundStory: generateBackgroundStory(pc),
+          portraitKey: getPortraitKey(pc, cfg.gender),
           decisions: {},
         };
       });

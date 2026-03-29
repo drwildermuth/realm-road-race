@@ -1,14 +1,6 @@
 import { useState } from 'react';
 import { Player } from '@/game/types';
-import crestDuke from '@/assets/crest-duke.png';
-import crestKnight from '@/assets/crest-knight.png';
-import crestPeasant from '@/assets/crest-peasant.png';
-
-const CLASS_CREST: Record<string, string> = {
-  Duke: crestDuke,
-  Knight: crestKnight,
-  Peasant: crestPeasant,
-};
+import { getPlayerImage } from '@/game/portraits';
 
 interface Props {
   player: Player;
@@ -17,6 +9,7 @@ interface Props {
 
 export function PlayerPanel({ player, isActive }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const { src: imageSrc, isPortrait } = getPlayerImage(player.portraitKey, player.playerClass);
 
   return (
     <div
@@ -27,7 +20,19 @@ export function PlayerPanel({ player, isActive }: Props) {
     >
       {/* Compact strip - always visible */}
       <div className="flex items-center gap-2 px-3 py-2">
-        <img src={CLASS_CREST[player.playerClass]} alt="" className="w-7 h-7 flex-shrink-0" width={28} height={28} />
+        <img
+          src={imageSrc}
+          alt=""
+          className={`flex-shrink-0 ${isPortrait ? 'w-8 h-8 rounded-full object-cover' : 'w-7 h-7'}`}
+          width={32}
+          height={32}
+          onError={(e) => {
+            // Fallback to crest on any image error
+            const img = e.currentTarget;
+            const fallback = getPlayerImage('crest', player.playerClass);
+            if (img.src !== fallback.src) img.src = fallback.src;
+          }}
+        />
         <div className="flex-1 min-w-0 flex items-center gap-2">
           <span className="font-heading font-bold text-sm text-primary truncate">{player.name}</span>
           <span className={`text-xs font-semibold flex-shrink-0 ${
@@ -46,16 +51,30 @@ export function PlayerPanel({ player, isActive }: Props) {
         <span className="text-xs text-muted-foreground">{expanded ? '▲' : '▼'}</span>
       </div>
 
-      {/* Expanded card */}
+      {/* Expanded CHARACTER CARD */}
       {expanded && (
-        <div className="border-t border-border px-3 py-3 animate-fade-in">
-          <div className="flex items-start gap-3">
-            <img src={CLASS_CREST[player.playerClass]} alt="" className="w-14 h-14 flex-shrink-0" width={56} height={56} />
+        <div className="border-t border-border px-4 py-4 animate-fade-in">
+          <div className="flex items-start gap-4">
+            <img
+              src={imageSrc}
+              alt=""
+              className={`flex-shrink-0 ${isPortrait ? 'w-20 h-20 rounded-lg object-cover shadow-md' : 'w-16 h-16'}`}
+              width={isPortrait ? 80 : 64}
+              height={isPortrait ? 80 : 64}
+              onError={(e) => {
+                const img = e.currentTarget;
+                const fallback = getPlayerImage('crest', player.playerClass);
+                if (img.src !== fallback.src) img.src = fallback.src;
+              }}
+            />
             <div className="min-w-0 flex-1">
               <div className="font-heading font-bold text-primary text-base truncate">{player.title}</div>
-              <div className={`text-sm font-semibold mb-2 ${
+              <div className={`text-sm font-semibold mb-1 ${
                 player.playerClass === 'Duke' ? 'text-secondary' : player.playerClass === 'Knight' ? 'text-realm-green' : 'text-muted-foreground'
               }`}>{player.playerClass}</div>
+              <p className="text-sm font-body text-foreground/80 italic mb-3 leading-snug">
+                {player.backgroundStory}
+              </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm font-body">
                 <div>💰 Gold: <span className="font-bold text-secondary">{player.gold}</span></div>
                 <div>📜 Debt: <span className={`font-bold ${player.debt > 0 ? 'text-debt-red' : 'text-muted-foreground'}`}>{player.debt}</span></div>

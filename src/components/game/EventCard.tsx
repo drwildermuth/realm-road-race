@@ -1,6 +1,41 @@
 import { useState } from 'react';
 import { useGame } from '@/game/GameContext';
 
+// Dynamic stage name/description based on player state
+function getStageMeta(stage: ReturnType<typeof useGame>['currentStage'], player: ReturnType<typeof useGame>['players'][0]) {
+  if (!stage || !player) return { name: '', description: '' };
+  
+  // Stage 13 special: conditional name/description
+  if (stage.id === 13) {
+    if (player.debt > 0) {
+      return {
+        name: "The Moneylender's Shadow",
+        description: 'Debts are called in. The moneylender\'s agents arrive to collect, and the roads reveal their toll.',
+      };
+    }
+    return {
+      name: 'The Fruits of Prudence',
+      description: 'Your careful management of coin bears fruit. The roads and your earlier choices shape this moment of calm.',
+    };
+  }
+
+  // Stage 9 (Illness): adapt text to protection status
+  if (stage.id === 9) {
+    if (player.hasProtection) {
+      return {
+        name: 'Plague Sweeps the Land',
+        description: 'A sickness spreads through the villages after a harsh winter. But the healer\'s ward protects you.',
+      };
+    }
+    return {
+      name: 'Plague Sweeps the Land',
+      description: 'A sickness spreads through the villages after a harsh winter. You have no healer\'s protection — the consequences may be severe.',
+    };
+  }
+
+  return { name: stage.name, description: stage.description };
+}
+
 export function EventCard() {
   const { players, currentPlayerIndex, currentStage, makeChoice, nextPlayer, lastMessage } = useGame();
   const [chosen, setChosen] = useState(false);
@@ -8,6 +43,7 @@ export function EventCard() {
   const player = players[currentPlayerIndex];
   if (!player || !currentStage) return null;
 
+  const { name: stageName, description: stageDesc } = getStageMeta(currentStage, player);
   const options = currentStage.getOptions(player);
 
   const handleChoice = (index: number) => {
@@ -33,8 +69,8 @@ export function EventCard() {
           </span>
         )}
       </div>
-      <h2 className="text-2xl font-heading font-bold text-primary mb-2">{currentStage.name}</h2>
-      <p className="text-lg font-body text-foreground mb-4">{currentStage.description}</p>
+      <h2 className="text-2xl font-heading font-bold text-primary mb-2">{stageName}</h2>
+      <p className="text-lg font-body text-foreground mb-4">{stageDesc}</p>
 
       {/* Player Decision prompt */}
       {!chosen && (
