@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useGame } from '@/game/GameContext';
 import { Gender, PlayerClass } from '@/game/types';
 import { getRandomName, getClassLabel } from '@/game/names';
-import { getPlayerImage } from '@/game/portraits';
-import { getPortraitKey } from '@/game/names';
+import { getPlayerImage, assignUniquePortraits } from '@/game/portraits';
 
 const CLASS_BORDER: Record<PlayerClass, string> = {
   Duke: 'border-secondary',
