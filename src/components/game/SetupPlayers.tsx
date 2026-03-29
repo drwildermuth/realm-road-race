@@ -38,9 +38,11 @@ export function SetupPlayers() {
         Assemble the Council
       </h1>
       <p className="font-body text-lg text-muted-foreground mb-8">Name your players and choose their presentation.</p>
+      {(() => {
+        const uniqueKeys = assignUniquePortraits(pendingRoles, configs.map(c => c.gender));
+        return (
       <div className="grid gap-4 w-full max-w-4xl md:grid-cols-2 lg:grid-cols-3">
         {pendingRoles.map((role, i) => {
-          const uniqueKeys = assignUniquePortraits(pendingRoles, configs.map(c => c.gender));
           const portraitKey = uniqueKeys[i];
           const { src: imageSrc, isPortrait } = getPlayerImage(portraitKey, role);
           const classLabel = getClassLabel(role, configs[i].gender);
