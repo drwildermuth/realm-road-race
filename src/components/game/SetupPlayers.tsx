@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useGame } from '@/game/GameContext';
 import { Gender, PlayerClass } from '@/game/types';
-import { getRandomName } from '@/game/names';
+import { getRandomName, getClassLabel } from '@/game/names';
 import { getPlayerImage } from '@/game/portraits';
 import { getPortraitKey } from '@/game/names';
 
@@ -43,6 +43,7 @@ export function SetupPlayers() {
         {pendingRoles.map((role, i) => {
           const portraitKey = getPortraitKey(role, configs[i].gender);
           const { src: imageSrc, isPortrait } = getPlayerImage(portraitKey, role);
+          const classLabel = getClassLabel(role, configs[i].gender);
           return (
             <div key={i} className={`bg-card border-2 ${CLASS_BORDER[role]} rounded-lg p-5 shadow-md`}>
               <div className="flex items-center gap-3 mb-4">
@@ -57,7 +58,7 @@ export function SetupPlayers() {
                   <span className="font-heading font-bold text-lg text-primary">Player {i + 1}</span>
                   <span className={`block text-sm font-semibold ${
                     role === 'Duke' ? 'text-secondary' : role === 'Knight' ? 'text-realm-green' : 'text-muted-foreground'
-                  }`}>{role} • {role === 'Duke' ? '15 gold' : role === 'Knight' ? '9 gold' : '7 gold'}</span>
+                  }`}>{classLabel} • {role === 'Duke' ? '15 gold' : role === 'Knight' ? '9 gold' : '7 gold'}</span>
                 </div>
               </div>
               <input

@@ -27,7 +27,8 @@ export function GameRules() {
                 <li>Debt restricts future options — investments and upgrades may become unavailable.</li>
                 <li><strong>Inequality is built into the system.</strong> Starting conditions differ by class.</li>
                 <li>Players are never eliminated, but financial hardship can severely limit future choices.</li>
-                <li>When a player borrows, interest is charged and the Duke receives a small benefit.</li>
+                <li>When a player borrows, <strong>+2 interest</strong> is added to their debt, and the Duke/Duchess receives <strong>+2 gold</strong> from the loan.</li>
+                <li>Some events are <strong>decisions</strong> (you choose). Others are <strong>consequences</strong> of earlier choices (automatic).</li>
               </ul>
               <h3 className="font-heading font-semibold text-lg text-primary mt-4">End of game:</h3>
               <ul className="list-disc pl-5 space-y-2">

@@ -1,4 +1,5 @@
 import { useGame } from '@/game/GameContext';
+import { getClassLabel } from '@/game/names';
 import crestDuke from '@/assets/crest-duke.png';
 import crestKnight from '@/assets/crest-knight.png';
 import crestPeasant from '@/assets/crest-peasant.png';
@@ -27,6 +28,7 @@ export function FinalResults() {
       <div className="w-full max-w-2xl space-y-4 mb-8">
         {ranked.map((p, i) => {
           const netWealth = p.gold - p.debt;
+          const classLabel = getClassLabel(p.playerClass, p.gender);
           return (
             <div key={p.id} className={`bg-card border-2 rounded-lg p-5 flex items-center gap-4 shadow-md ${
               i === 0 ? 'border-secondary' : 'border-border'
@@ -39,7 +41,7 @@ export function FinalResults() {
               <img src={CLASS_CREST[p.playerClass]} alt="" className="w-12 h-12" width={48} height={48} />
               <div className="flex-1 min-w-0">
                 <div className="font-heading font-bold text-primary truncate">{p.title}</div>
-                <div className="text-xs text-muted-foreground font-semibold">{p.playerClass}</div>
+                <div className="text-xs text-muted-foreground font-semibold">{classLabel}</div>
               </div>
               <div className="text-right">
                 <div className="font-heading font-bold text-xl text-secondary">{netWealth} gold</div>

@@ -84,3 +84,12 @@ export function getPortraitKey(playerClass: PlayerClass, gender: Gender): string
   if (gender === 'Neutral') return 'crest';
   return `${playerClass.toLowerCase()}-${gender.toLowerCase()}`;
 }
+
+export function getClassLabel(playerClass: PlayerClass, gender: Gender): string {
+  if (playerClass === 'Duke') {
+    if (gender === 'Woman') return 'Duchess';
+    if (gender === 'Neutral') return 'Noble';
+    return 'Duke';
+  }
+  return playerClass;
+}

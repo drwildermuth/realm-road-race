@@ -74,9 +74,9 @@ function handlePayOrBorrow(p: Player, cost: number): { player: Player; message: 
 }
 
 export const STAGES: StageEvent[] = [
-  // Stage 1: Small Gift (class-based)
+  // Stage 1: Small Gift (class-based) — consequence (auto)
   {
-    id: 1, name: 'A Gift from the Realm', type: 'individual',
+    id: 1, name: 'A Gift from the Realm', type: 'individual', eventType: 'consequence',
     description: 'A small gift arrives from a distant relative. The generosity of one\'s kin reflects their station.',
     getOptions: (p) => {
       const amount = classGift(p);
@@ -87,9 +87,9 @@ export const STAGES: StageEvent[] = [
       return { player: applyGold(p, amount), message: `You received ${amount} gold. The realm favours those of higher station.` };
     },
   },
-  // Stage 2: Income
+  // Stage 2: Income — consequence (auto)
   {
-    id: 2, name: 'First Harvest', type: 'individual',
+    id: 2, name: 'First Harvest', type: 'individual', eventType: 'consequence',
     description: 'The first season of work brings income to each household. Your earnings reflect your place in the realm.',
     getOptions: (p) => [{ label: 'Collect Income', description: `Gain ${getIncome(p)} gold (${getIncomeLabel(p)})` }],
     apply: (p) => {
@@ -97,9 +97,9 @@ export const STAGES: StageEvent[] = [
       return { player: applyGold(p, income), message: `You earned ${income} gold from the season's labour.` };
     },
   },
-  // Stage 3: Housing Decision
+  // Stage 3: Housing Decision — decision (player chooses)
   {
-    id: 3, name: 'Housing Decision', type: 'individual',
+    id: 3, name: 'Housing Decision', type: 'individual', eventType: 'decision',
     description: 'Every soul needs shelter. The roof over your head will shape your future.',
     getOptions: (p) => {
       const canBuild = p.gold >= 6 && p.debt === 0;
@@ -125,9 +125,9 @@ export const STAGES: StageEvent[] = [
       }
     },
   },
-  // Stage 4: Transport Decision
+  // Stage 4: Transport Decision — decision
   {
-    id: 4, name: 'Transport Decision', type: 'individual',
+    id: 4, name: 'Transport Decision', type: 'individual', eventType: 'decision',
     description: 'Travel across the realm is essential for trade and opportunity. How will you journey?',
     getOptions: (p) => {
       const canBuyHorse = p.gold >= 4 && p.debt === 0;
@@ -152,9 +152,9 @@ export const STAGES: StageEvent[] = [
       }
     },
   },
-  // Stage 5: Healer Protection
+  // Stage 5: Healer Protection — decision
   {
-    id: 5, name: 'The Healer\'s Offer', type: 'individual',
+    id: 5, name: 'The Healer\'s Offer', type: 'individual', eventType: 'decision',
     description: 'A wandering healer offers protection against future sickness. Prevention is costly, but illness can be ruinous.',
     getOptions: (p) => {
       const canPay = p.gold >= 3;
@@ -173,9 +173,9 @@ export const STAGES: StageEvent[] = [
       return { player: np, message: 'You declined the healer\'s offer. May fortune spare you from sickness.' };
     },
   },
-  // Stage 6: Taxes (global)
+  // Stage 6: Taxes (global) — consequence (auto, no choice)
   {
-    id: 6, name: 'Royal Taxes', type: 'global',
+    id: 6, name: 'Royal Taxes', type: 'global', eventType: 'consequence',
     description: 'The Crown demands its due. All subjects must render taxes — none are exempt.',
     getOptions: (p) => {
       if (p.gold >= 2) return [{ label: 'Pay Taxes', description: 'Lose 2 gold' }];
@@ -189,9 +189,9 @@ export const STAGES: StageEvent[] = [
       return { player: result.player, message: 'You paid 2 gold in taxes to the Crown.' };
     },
   },
-  // Stage 7: Work Income (modified by earlier decisions)
+  // Stage 7: Work Income — consequence (auto)
   {
-    id: 7, name: 'Season of Work', type: 'individual',
+    id: 7, name: 'Season of Work', type: 'individual', eventType: 'consequence',
     description: 'Another season of labour. Your earnings reflect your station and the choices you\'ve made.',
     getOptions: (p) => {
       let income = getIncome(p);
@@ -216,14 +216,14 @@ export const STAGES: StageEvent[] = [
   },
   // Stage 8: Checkpoint 1
   {
-    id: 8, name: 'Mid-Journey Checkpoint', type: 'checkpoint',
+    id: 8, name: 'Mid-Journey Checkpoint', type: 'checkpoint', eventType: 'checkpoint',
     description: 'The realm pauses to take stock. The council reviews where each soul stands.',
     getOptions: () => [{ label: 'Continue', description: 'Review status and move on' }],
     apply: (p) => ({ player: clonePlayer(p), message: '' }),
   },
-  // Stage 9: Illness
+  // Stage 9: Illness — consequence (determined by earlier choice)
   {
-    id: 9, name: 'Plague Sweeps the Land', type: 'individual',
+    id: 9, name: 'Plague Sweeps the Land', type: 'individual', eventType: 'consequence',
     description: 'A sickness spreads through the villages after a harsh winter. Those without protection suffer greatly.',
     getOptions: (p) => {
       if (p.hasProtection) return [{ label: 'You are Protected', description: 'The healer\'s ward shields you from harm.' }];
@@ -237,9 +237,9 @@ export const STAGES: StageEvent[] = [
       return { player: result.player, message: `You fell gravely ill and must pay for treatment. ${result.message} This outcome is affected by your earlier decision.` };
     },
   },
-  // Stage 10: Housing Consequence
+  // Stage 10: Housing Consequence — consequence (auto)
   {
-    id: 10, name: 'Shelter\'s Reward', type: 'individual',
+    id: 10, name: 'Shelter\'s Reward', type: 'individual', eventType: 'consequence',
     description: 'The seasons have passed and your housing choice now bears fruit — or withers.',
     getOptions: (p) => {
       if (p.decisions.housing === 'build') return [{ label: 'Home Pays Off', description: 'Your home investment returns 2 gold.' }];
@@ -256,9 +256,9 @@ export const STAGES: StageEvent[] = [
       return { player: clonePlayer(p), message: 'Your rented quarters served you adequately. This outcome is affected by your earlier decision.' };
     },
   },
-  // Stage 11: Community Decision
+  // Stage 11: Community Decision — decision
   {
-    id: 11, name: 'Community Gathering', type: 'individual',
+    id: 11, name: 'Community Gathering', type: 'individual', eventType: 'decision',
     description: 'The village calls for contributions to rebuild the common well. Those who give now may benefit later.',
     getOptions: (p) => {
       const canPay = p.gold >= 2;
@@ -280,14 +280,14 @@ export const STAGES: StageEvent[] = [
   },
   // Stage 12: Checkpoint 2
   {
-    id: 12, name: 'Second Checkpoint', type: 'checkpoint',
+    id: 12, name: 'Second Checkpoint', type: 'checkpoint', eventType: 'checkpoint',
     description: 'The realm pauses once more. The council reviews each player\'s standing before the final stretch.',
     getOptions: () => [{ label: 'Continue', description: 'Review status and move on' }],
     apply: (p) => ({ player: clonePlayer(p), message: '' }),
   },
-  // Stage 13: Conditional — debt players get moneylender, others get consequence recap
+  // Stage 13: Conditional — consequence (auto, determined by debt state)
   {
-    id: 13, type: 'individual',
+    id: 13, type: 'individual', eventType: 'consequence',
     get name() { return ''; }, // overridden by getOptions/apply
     get description() { return ''; },
     getOptions: (p) => {
@@ -348,9 +348,9 @@ export const STAGES: StageEvent[] = [
       return { player: np, message: msg.trim() };
     },
   },
-  // Stage 14: Major Expense + Community Payoff + Income
+  // Stage 14: Major Expense + Community Payoff + Income — consequence (auto)
   {
-    id: 14, name: 'The Great Reckoning', type: 'individual',
+    id: 14, name: 'The Great Reckoning', type: 'individual', eventType: 'consequence',
     description: 'A major expense demands payment. Community contributors receive their reward. The season\'s final income arrives.',
     getOptions: (p) => {
       const communityGain = p.decisions.community === 'pay' ? 3 : 0;
@@ -374,9 +374,9 @@ export const STAGES: StageEvent[] = [
       return { player: np, message: msg };
     },
   },
-  // Stage 15: Final Investment
+  // Stage 15: Final Investment — decision
   {
-    id: 15, name: 'Final Gambit', type: 'individual',
+    id: 15, name: 'Final Gambit', type: 'individual', eventType: 'decision',
     description: 'One last opportunity to risk your fortune. The stakes are at their highest as the journey nears its end.',
     getOptions: (p) => {
       const canInvest = p.debt === 0 && p.gold >= 4;

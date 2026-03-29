@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { Player, PlayerClass, Gender, GamePhase } from './types';
 import { STAGES, applyGold } from './events';
-import { generateTitle, getRandomName, resetNamePool, generateBackgroundStory, getPortraitKey } from './names';
+import { generateTitle, getRandomName, resetNamePool, generateBackgroundStory, getPortraitKey, getClassLabel } from './names';
 
 interface GameState {
   phase: GamePhase;
@@ -110,12 +110,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const newPlayers = [...prev.players];
       newPlayers[prev.currentPlayerIndex] = updatedPlayer;
 
-      // Interest flow: if borrowing occurred (debt increased), Duke gets +1
+      // Interest flow: if borrowing occurred (debt increased), Duke/Duchess gets +2
       const debtIncrease = updatedPlayer.debt - player.debt;
+      let interestMsg = '';
       if (debtIncrease > 0 && updatedPlayer.playerClass !== 'Duke') {
         const dukeIdx = newPlayers.findIndex(p => p.playerClass === 'Duke');
         if (dukeIdx >= 0) {
-          newPlayers[dukeIdx] = applyGold({ ...newPlayers[dukeIdx], decisions: { ...newPlayers[dukeIdx].decisions } }, 1);
+          newPlayers[dukeIdx] = applyGold({ ...newPlayers[dukeIdx], decisions: { ...newPlayers[dukeIdx].decisions } }, 2);
+          const duke = newPlayers[dukeIdx];
+          const dukeLabel = duke.gender === 'Woman' ? 'Lady' : duke.gender === 'Man' ? 'Lord' : '';
+          const dukeDisplay = dukeLabel ? `${dukeLabel} ${duke.name}` : duke.name;
+          interestMsg = ` ${dukeDisplay} gains +2 gold from this loan.`;
         }
       }
 
@@ -125,7 +130,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       return {
         ...prev,
         players: newPlayers,
-        lastMessage: message,
+        lastMessage: message + interestMsg,
         showCheckpoint: isCheckpoint,
         phase: allDone ? 'finished' as GamePhase : prev.phase,
       };

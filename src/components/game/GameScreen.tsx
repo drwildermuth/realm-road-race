@@ -4,6 +4,7 @@ import { GameBoard } from './GameBoard';
 import { EventCard } from './EventCard';
 import { Checkpoint } from './Checkpoint';
 import { getPlayerImage } from '@/game/portraits';
+import { getClassLabel } from '@/game/names';
 import dragonImg from '@/assets/dragon-decoration.png';
 
 export function GameScreen() {
@@ -12,6 +13,7 @@ export function GameScreen() {
   const allDone = currentPlayer && currentPlayer.position >= 15;
 
   const playerImage = currentPlayer ? getPlayerImage(currentPlayer.portraitKey, currentPlayer.playerClass) : null;
+  const classLabel = currentPlayer ? getClassLabel(currentPlayer.playerClass, currentPlayer.gender) : '';
 
   return (
     <div className="min-h-screen p-4 md:p-6">
@@ -38,7 +40,7 @@ export function GameScreen() {
           </span>
         </div>
         <span className="text-sm font-body opacity-80">
-          {currentPlayer?.playerClass} • Stage {(currentPlayer?.position ?? 0) + 1}/15
+          {classLabel} • Stage {(currentPlayer?.position ?? 0) + 1}/15
         </span>
       </div>
 
