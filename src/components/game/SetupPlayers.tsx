@@ -16,6 +16,12 @@ export function SetupPlayers() {
     pendingRoles.map(() => ({ name: '', gender: 'Man' as Gender }))
   );
 
+  // Compute unique portrait keys reactively based on current gender selections
+  const uniqueKeys = useMemo(
+    () => assignUniquePortraits(pendingRoles, configs.map(c => c.gender)),
+    [pendingRoles, configs]
+  );
+
   const updateConfig = (index: number, field: 'name' | 'gender', value: string) => {
     setConfigs(prev => {
       const next = [...prev];
@@ -38,9 +44,6 @@ export function SetupPlayers() {
         Assemble the Council
       </h1>
       <p className="font-body text-lg text-muted-foreground mb-8">Name your players and choose their presentation.</p>
-      {(() => {
-        const uniqueKeys = assignUniquePortraits(pendingRoles, configs.map(c => c.gender));
-        return (
       <div className="grid gap-4 w-full max-w-4xl md:grid-cols-2 lg:grid-cols-3">
         {pendingRoles.map((role, i) => {
           const portraitKey = uniqueKeys[i];
