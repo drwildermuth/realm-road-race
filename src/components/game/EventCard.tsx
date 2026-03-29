@@ -38,7 +38,7 @@ function getStageMeta(stage: ReturnType<typeof useGame>['currentStage'], player:
 }
 
 export function EventCard() {
-  const { players, currentPlayerIndex, currentStage, makeChoice, nextPlayer, lastMessage } = useGame();
+  const { players, currentPlayerIndex, currentStage, makeChoice, nextPlayer, lastMessage, lastEventTitle } = useGame();
   const [chosen, setChosen] = useState(false);
 
   const player = players[currentPlayerIndex];
@@ -83,7 +83,9 @@ export function EventCard() {
           </span>
         )}
       </div>
-      <h2 className="text-2xl font-heading font-bold text-primary mb-2">{stageName}</h2>
+      <h2 className="text-2xl font-heading font-bold text-primary mb-2">
+        {chosen ? lastEventTitle : stageName}
+      </h2>
 
       {!chosen ? (
         <>
