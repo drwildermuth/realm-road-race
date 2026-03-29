@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { Player, PlayerClass, Gender, GamePhase } from './types';
 import { STAGES, applyGold } from './events';
-import { generateTitle, getRandomName, resetNamePool, generateBackgroundStory, getPortraitKey, getClassLabel } from './names';
+import { generateTitle, getRandomName, resetNamePool, generateBackgroundStory, getClassLabel } from './names';
+import { assignUniquePortraits } from './portraits';
 
 interface GameState {
   phase: GamePhase;
@@ -63,6 +64,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const setupPlayers = useCallback((configs: { name: string; gender: Gender }[]) => {
     setState(prev => {
+      // Assign unique portraits before creating players
+      const uniquePortraits = assignUniquePortraits(
+        prev.pendingRoles,
+        configs.map(c => c.gender)
+      );
+
       const players: Player[] = configs.map((cfg, i) => {
         const pc = prev.pendingRoles[i];
         const name = cfg.name || getRandomName();
@@ -80,7 +87,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           hardship: false,
           position: 0,
           backgroundStory: generateBackgroundStory(pc),
-          portraitKey: getPortraitKey(pc, cfg.gender),
+          portraitKey: uniquePortraits[i],
           decisions: {},
         };
       });
