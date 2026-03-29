@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useGame } from '@/game/GameContext';
+import { getClassLabel } from '@/game/names';
 
 // Dynamic stage name/description based on player state
 function getStageMeta(stage: ReturnType<typeof useGame>['currentStage'], player: ReturnType<typeof useGame>['players'][0]) {
@@ -45,10 +46,18 @@ export function EventCard() {
 
   const { name: stageName, description: stageDesc } = getStageMeta(currentStage, player);
   const options = currentStage.getOptions(player);
+  const isDecision = currentStage.eventType === 'decision';
+  const classLabel = getClassLabel(player.playerClass, player.gender);
 
   const handleChoice = (index: number) => {
     if (options[index].disabled) return;
     makeChoice(index);
+    setChosen(true);
+  };
+
+  const handleAcknowledge = () => {
+    // For consequence events, auto-select the single option
+    makeChoice(0);
     setChosen(true);
   };
 
@@ -68,40 +77,62 @@ export function EventCard() {
             All Players
           </span>
         )}
+        {!isDecision && currentStage.eventType !== 'checkpoint' && (
+          <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded font-semibold">
+            Consequence
+          </span>
+        )}
       </div>
       <h2 className="text-2xl font-heading font-bold text-primary mb-2">{stageName}</h2>
       <p className="text-lg font-body text-foreground mb-4">{stageDesc}</p>
 
-      {/* Player Decision prompt */}
-      {!chosen && (
-        <div className="bg-secondary/10 border border-secondary/30 rounded-lg px-4 py-2 mb-4">
-          <p className="font-heading font-bold text-secondary text-base">
-            Player Decision: {player.title}, choose your action.
-          </p>
-        </div>
-      )}
-
       {!chosen ? (
-        <div className="space-y-3">
-          {options.map((opt, i) => (
+        isDecision ? (
+          <>
+            {/* Decision prompt */}
+            <div className="bg-secondary/10 border border-secondary/30 rounded-lg px-4 py-2 mb-4">
+              <p className="font-heading font-bold text-secondary text-base">
+                Player Decision: {player.title}, choose your action.
+              </p>
+            </div>
+            <div className="space-y-3">
+              {options.map((opt, i) => (
+                <button
+                  key={i}
+                  onClick={() => handleChoice(i)}
+                  disabled={opt.disabled}
+                  className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
+                    opt.disabled
+                      ? 'bg-muted/50 border-border text-muted-foreground cursor-not-allowed'
+                      : 'bg-background border-border hover:border-secondary hover:shadow-md cursor-pointer'
+                  }`}
+                >
+                  <span className="font-heading font-bold text-base">{opt.label}</span>
+                  <span className="block text-sm font-body text-muted-foreground mt-1">{opt.description}</span>
+                  {opt.disabled && opt.disabledReason && (
+                    <span className="block text-sm font-body text-debt-red mt-1 italic">{opt.disabledReason}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Consequence event — show what will happen, single acknowledge button */}
+            <div className="bg-muted/30 border border-border rounded-lg p-4 mb-4">
+              <p className="font-body text-base text-foreground">
+                <span className="font-heading font-bold">{options[0]?.label}:</span>{' '}
+                {options[0]?.description}
+              </p>
+            </div>
             <button
-              key={i}
-              onClick={() => handleChoice(i)}
-              disabled={opt.disabled}
-              className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
-                opt.disabled
-                  ? 'bg-muted/50 border-border text-muted-foreground cursor-not-allowed'
-                  : 'bg-background border-border hover:border-secondary hover:shadow-md cursor-pointer'
-              }`}
+              onClick={handleAcknowledge}
+              className="bg-primary text-primary-foreground font-heading font-bold text-lg px-8 py-3 rounded-lg hover:opacity-90 transition-opacity shadow-md"
             >
-              <span className="font-heading font-bold text-base">{opt.label}</span>
-              <span className="block text-sm font-body text-muted-foreground mt-1">{opt.description}</span>
-              {opt.disabled && opt.disabledReason && (
-                <span className="block text-sm font-body text-debt-red mt-1 italic">{opt.disabledReason}</span>
-              )}
+              Acknowledge and Continue
             </button>
-          ))}
-        </div>
+          </>
+        )
       ) : (
         <div className="space-y-4">
           <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">

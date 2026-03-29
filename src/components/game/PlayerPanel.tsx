@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Player } from '@/game/types';
 import { getPlayerImage } from '@/game/portraits';
+import { getClassLabel } from '@/game/names';
 
 interface Props {
   player: Player;
@@ -10,6 +11,7 @@ interface Props {
 export function PlayerPanel({ player, isActive }: Props) {
   const [expanded, setExpanded] = useState(false);
   const { src: imageSrc, isPortrait } = getPlayerImage(player.portraitKey, player.playerClass);
+  const classLabel = getClassLabel(player.playerClass, player.gender);
 
   return (
     <div
@@ -27,7 +29,6 @@ export function PlayerPanel({ player, isActive }: Props) {
           width={32}
           height={32}
           onError={(e) => {
-            // Fallback to crest on any image error
             const img = e.currentTarget;
             const fallback = getPlayerImage('crest', player.playerClass);
             if (img.src !== fallback.src) img.src = fallback.src;
@@ -37,7 +38,7 @@ export function PlayerPanel({ player, isActive }: Props) {
           <span className="font-heading font-bold text-sm text-primary truncate">{player.name}</span>
           <span className={`text-xs font-semibold flex-shrink-0 ${
             player.playerClass === 'Duke' ? 'text-secondary' : player.playerClass === 'Knight' ? 'text-realm-green' : 'text-muted-foreground'
-          }`}>{player.playerClass}</span>
+          }`}>{classLabel}</span>
         </div>
         <div className="flex items-center gap-2 text-sm font-body flex-shrink-0">
           <span className="font-semibold text-secondary">💰{player.gold}</span>
@@ -71,7 +72,7 @@ export function PlayerPanel({ player, isActive }: Props) {
               <div className="font-heading font-bold text-primary text-base truncate">{player.title}</div>
               <div className={`text-sm font-semibold mb-1 ${
                 player.playerClass === 'Duke' ? 'text-secondary' : player.playerClass === 'Knight' ? 'text-realm-green' : 'text-muted-foreground'
-              }`}>{player.playerClass}</div>
+              }`}>{classLabel}</div>
               <p className="text-sm font-body text-foreground/80 italic mb-3 leading-snug">
                 {player.backgroundStory}
               </p>
