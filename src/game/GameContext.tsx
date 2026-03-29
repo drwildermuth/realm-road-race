@@ -8,11 +8,13 @@ interface GameState {
   players: Player[];
   currentPlayerIndex: number;
   lastMessage: string;
+  lastEventTitle: string;
   showCheckpoint: boolean;
   pendingRoles: PlayerClass[];
 }
 
 interface GameContextType extends GameState {
+  lastEventTitle: string;
   setPlayerCount: (count: number) => void;
   setupPlayers: (configs: { name: string; gender: Gender }[]) => void;
   makeChoice: (choiceIndex: number) => void;
@@ -49,6 +51,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     players: [],
     currentPlayerIndex: 0,
     lastMessage: '',
+    lastEventTitle: '',
     showCheckpoint: false,
     pendingRoles: [],
   });
@@ -105,7 +108,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       if (!stage) return prev;
 
       const { player: updatedPlayer, message } = stage.apply(player, choiceIndex);
-      updatedPlayer.position = player.position + 1;
+      // Do NOT advance position here — defer to nextPlayer/transition
 
       const newPlayers = [...prev.players];
       newPlayers[prev.currentPlayerIndex] = updatedPlayer;
@@ -125,30 +128,47 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       }
 
       const isCheckpoint = stage.type === 'checkpoint';
-      const allDone = newPlayers.every(p => p.position >= STAGES.length);
+
+      // Get the stage name for the outcome screen (use getStageMeta-like logic)
+      let eventTitle = stage.name;
+      if (stage.id === 13) {
+        eventTitle = player.debt > 0 ? "The Moneylender's Shadow" : 'The Fruits of Prudence';
+      }
 
       return {
         ...prev,
         players: newPlayers,
         lastMessage: message + interestMsg,
+        lastEventTitle: eventTitle,
         showCheckpoint: isCheckpoint,
-        phase: allDone ? 'finished' as GamePhase : prev.phase,
       };
     });
   }, []);
 
   const nextPlayer = useCallback(() => {
     setState(prev => {
-      let nextIdx = (prev.currentPlayerIndex + 1) % prev.players.length;
+      // Advance current player's position now (deferred from makeChoice)
+      const newPlayers = [...prev.players];
+      const cur = { ...newPlayers[prev.currentPlayerIndex] };
+      cur.position = cur.position + 1;
+      newPlayers[prev.currentPlayerIndex] = cur;
+
+      // Check if all done
+      const allDone = newPlayers.every(p => p.position >= STAGES.length);
+      if (allDone) {
+        return { ...prev, players: newPlayers, phase: 'finished' as GamePhase, lastMessage: '', lastEventTitle: '' };
+      }
+
+      let nextIdx = (prev.currentPlayerIndex + 1) % newPlayers.length;
       let attempts = 0;
-      while (prev.players[nextIdx].position >= STAGES.length && attempts < prev.players.length) {
-        nextIdx = (nextIdx + 1) % prev.players.length;
+      while (newPlayers[nextIdx].position >= STAGES.length && attempts < newPlayers.length) {
+        nextIdx = (nextIdx + 1) % newPlayers.length;
         attempts++;
       }
-      if (attempts >= prev.players.length) {
-        return { ...prev, phase: 'finished' as GamePhase };
+      if (attempts >= newPlayers.length) {
+        return { ...prev, players: newPlayers, phase: 'finished' as GamePhase, lastMessage: '', lastEventTitle: '' };
       }
-      return { ...prev, currentPlayerIndex: nextIdx, lastMessage: '' };
+      return { ...prev, players: newPlayers, currentPlayerIndex: nextIdx, lastMessage: '', lastEventTitle: '' };
     });
   }, []);
 
@@ -162,6 +182,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       players: [],
       currentPlayerIndex: 0,
       lastMessage: '',
+      lastEventTitle: '',
       showCheckpoint: false,
       pendingRoles: [],
     });
