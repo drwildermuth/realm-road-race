@@ -2,15 +2,8 @@ import { useState } from 'react';
 import { useGame } from '@/game/GameContext';
 import { Gender, PlayerClass } from '@/game/types';
 import { getRandomName } from '@/game/names';
-import crestDuke from '@/assets/crest-duke.png';
-import crestKnight from '@/assets/crest-knight.png';
-import crestPeasant from '@/assets/crest-peasant.png';
-
-const CLASS_CREST: Record<PlayerClass, string> = {
-  Duke: crestDuke,
-  Knight: crestKnight,
-  Peasant: crestPeasant,
-};
+import { getPlayerImage } from '@/game/portraits';
+import { getPortraitKey } from '@/game/names';
 
 const CLASS_BORDER: Record<PlayerClass, string> = {
   Duke: 'border-secondary',
@@ -47,41 +40,51 @@ export function SetupPlayers() {
       </h1>
       <p className="font-body text-lg text-muted-foreground mb-8">Name your players and choose their presentation.</p>
       <div className="grid gap-4 w-full max-w-4xl md:grid-cols-2 lg:grid-cols-3">
-        {pendingRoles.map((role, i) => (
-          <div key={i} className={`bg-card border-2 ${CLASS_BORDER[role]} rounded-lg p-5 shadow-md`}>
-            <div className="flex items-center gap-3 mb-4">
-              <img src={CLASS_CREST[role]} alt="" className="w-12 h-12" width={48} height={48} />
-              <div>
-                <span className="font-heading font-bold text-lg text-primary">Player {i + 1}</span>
-                <span className={`block text-sm font-semibold ${
-                  role === 'Duke' ? 'text-secondary' : role === 'Knight' ? 'text-realm-green' : 'text-muted-foreground'
-                }`}>{role} • {role === 'Duke' ? '15 gold' : role === 'Knight' ? '9 gold' : '7 gold'}</span>
+        {pendingRoles.map((role, i) => {
+          const portraitKey = getPortraitKey(role, configs[i].gender);
+          const { src: imageSrc, isPortrait } = getPlayerImage(portraitKey, role);
+          return (
+            <div key={i} className={`bg-card border-2 ${CLASS_BORDER[role]} rounded-lg p-5 shadow-md`}>
+              <div className="flex items-center gap-3 mb-4">
+                <img
+                  src={imageSrc}
+                  alt=""
+                  className={`flex-shrink-0 ${isPortrait ? 'w-14 h-14 rounded-lg object-cover shadow' : 'w-12 h-12'}`}
+                  width={isPortrait ? 56 : 48}
+                  height={isPortrait ? 56 : 48}
+                />
+                <div>
+                  <span className="font-heading font-bold text-lg text-primary">Player {i + 1}</span>
+                  <span className={`block text-sm font-semibold ${
+                    role === 'Duke' ? 'text-secondary' : role === 'Knight' ? 'text-realm-green' : 'text-muted-foreground'
+                  }`}>{role} • {role === 'Duke' ? '15 gold' : role === 'Knight' ? '9 gold' : '7 gold'}</span>
+                </div>
+              </div>
+              <input
+                type="text"
+                placeholder="Enter name (or leave blank)"
+                value={configs[i].name}
+                onChange={e => updateConfig(i, 'name', e.target.value)}
+                className="w-full mb-3 px-3 py-2 rounded border border-border bg-background text-foreground font-body text-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              <div className="flex gap-2">
+                {(['Man', 'Woman', 'Neutral'] as Gender[]).map(g => (
+                  <button
+                    key={g}
+                    onClick={() => updateConfig(i, 'gender', g)}
+                    className={`flex-1 py-2 rounded font-body font-semibold text-sm transition-all ${
+                      configs[i].gender === g
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-muted-foreground hover:bg-border'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
               </div>
             </div>
-            <input
-              type="text"
-              placeholder="Enter name (or leave blank)"
-              value={configs[i].name}
-              onChange={e => updateConfig(i, 'name', e.target.value)}
-              className="w-full mb-3 px-3 py-2 rounded border border-border bg-background text-foreground font-body text-lg focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            <div className="flex gap-2">
-              {(['Man', 'Woman', 'Neutral'] as Gender[]).map(g => (
-                <button
-                  key={g}
-                  onClick={() => updateConfig(i, 'gender', g)}
-                  className={`flex-1 py-2 rounded font-body font-semibold text-sm transition-all ${
-                    configs[i].gender === g
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-border'
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <button
         onClick={handleSubmit}

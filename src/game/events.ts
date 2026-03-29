@@ -285,37 +285,66 @@ export const STAGES: StageEvent[] = [
     getOptions: () => [{ label: 'Continue', description: 'Review status and move on' }],
     apply: (p) => ({ player: clonePlayer(p), message: '' }),
   },
-  // Stage 13: Debt Pressure + Transport Consequence
+  // Stage 13: Conditional — debt players get moneylender, others get consequence recap
   {
-    id: 13, name: 'The Moneylender\'s Shadow', type: 'individual',
-    description: 'Debts are called in and the roads reveal their toll. Your past choices shape this moment.',
+    id: 13, type: 'individual',
+    get name() { return ''; }, // overridden by getOptions/apply
+    get description() { return ''; },
     getOptions: (p) => {
+      if (p.debt > 0) {
+        // Debt path
+        const parts = ['Debt penalty: -2 gold'];
+        if (p.decisions.transport === 'horse') parts.push('Horse advantage: +1 gold');
+        if (p.decisions.transport === 'walk') parts.push('Walking penalty: -1 gold');
+        return [{ label: 'Face the Moneylender', description: parts.join('. ') + '.' }];
+      }
+      // No-debt path: transport + stability
       const parts: string[] = [];
-      if (p.debt > 0) parts.push('Debt penalty: -2 gold');
       if (p.decisions.transport === 'horse') parts.push('Horse advantage: +1 gold');
-      if (p.decisions.transport === 'walk') parts.push('Walking penalty: -1 gold');
-      if (parts.length === 0) parts.push('No debts or transport effects');
-      return [{ label: 'Face Consequences', description: parts.join('. ') + '.' }];
+      else if (p.decisions.transport === 'walk') parts.push('Walking penalty: -1 gold');
+      if (p.decisions.housing === 'build') parts.push('Stability bonus: +1 gold');
+      if (parts.length === 0) parts.push('Your steady path brings modest comfort: +1 gold');
+      return [{ label: 'Reap the Rewards', description: parts.join('. ') + '.' }];
     },
     apply: (p) => {
       let np = clonePlayer(p);
       let msg = '';
-      let affected = false;
+
       if (p.debt > 0) {
+        // DEBT PATH
         np = applyGold(np, -2);
-        msg += 'Your debts weigh heavily. -2 gold penalty. ';
+        msg = 'The moneylender\'s agents arrive at your door. Your debts weigh heavily. -2 gold penalty. ';
+        if (p.decisions.transport === 'horse') {
+          np = applyGold(np, 1);
+          msg += 'Your horse brought some advantage on the road. +1 gold. ';
+        } else if (p.decisions.transport === 'walk') {
+          np = applyGold(np, -1);
+          msg += 'Walking cost you time and energy. -1 gold. ';
+        }
+        msg += 'This outcome is affected by your earlier decisions.';
+      } else {
+        // NO-DEBT PATH
+        let bonus = 0;
+        if (p.decisions.transport === 'horse') {
+          np = applyGold(np, 1);
+          msg += 'Your horse served you well on the trade roads. +1 gold. ';
+          bonus++;
+        } else if (p.decisions.transport === 'walk') {
+          np = applyGold(np, -1);
+          msg += 'Travelling on foot slowed your dealings. -1 gold. ';
+        }
+        if (p.decisions.housing === 'build') {
+          np = applyGold(np, 1);
+          msg += 'Your sturdy home brings continued stability. +1 gold. ';
+          bonus++;
+        }
+        if (bonus === 0 && p.decisions.transport !== 'walk') {
+          np = applyGold(np, 1);
+          msg += 'A period of calm brings modest comfort. +1 gold. ';
+        }
+        if (!msg) msg = 'The realm is quiet. You continue steadily. ';
+        msg += 'This outcome is affected by your earlier decisions.';
       }
-      if (p.decisions.transport === 'horse') {
-        np = applyGold(np, 1);
-        msg += 'Your horse brought advantage. +1 gold. ';
-        affected = true;
-      } else if (p.decisions.transport === 'walk') {
-        np = applyGold(np, -1);
-        msg += 'Walking cost you time and energy. -1 gold. ';
-        affected = true;
-      }
-      if (!msg) msg = 'You continue unencumbered. ';
-      if (affected) msg += 'This outcome is affected by your earlier decisions.';
       return { player: np, message: msg.trim() };
     },
   },

@@ -12,8 +12,9 @@ export interface Player {
   hasProtection: boolean;
   passiveIncomeBonus: number;
   hardship: boolean;
-  position: number; // 0-19
-  // Decision tracking for consequence chains
+  position: number;
+  backgroundStory: string;
+  portraitKey: string; // e.g. 'duke-man', 'knight-woman', or 'crest' for neutral
   decisions: {
     housing?: 'build' | 'rent' | 'stay';
     transport?: 'horse' | 'rent' | 'walk';
