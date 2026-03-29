@@ -172,7 +172,29 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const continueFromCheckpoint = useCallback(() => {
-    setState(prev => ({ ...prev, showCheckpoint: false }));
+    setState(prev => {
+      // Advance current player's position (deferred from makeChoice)
+      const newPlayers = [...prev.players];
+      const cur = { ...newPlayers[prev.currentPlayerIndex] };
+      cur.position = cur.position + 1;
+      newPlayers[prev.currentPlayerIndex] = cur;
+
+      const allDone = newPlayers.every(p => p.position >= STAGES.length);
+      if (allDone) {
+        return { ...prev, players: newPlayers, showCheckpoint: false, phase: 'finished' as GamePhase, lastMessage: '', lastEventTitle: '' };
+      }
+
+      let nextIdx = (prev.currentPlayerIndex + 1) % newPlayers.length;
+      let attempts = 0;
+      while (newPlayers[nextIdx].position >= STAGES.length && attempts < newPlayers.length) {
+        nextIdx = (nextIdx + 1) % newPlayers.length;
+        attempts++;
+      }
+      if (attempts >= newPlayers.length) {
+        return { ...prev, players: newPlayers, showCheckpoint: false, phase: 'finished' as GamePhase, lastMessage: '', lastEventTitle: '' };
+      }
+      return { ...prev, players: newPlayers, showCheckpoint: false, currentPlayerIndex: nextIdx, lastMessage: '', lastEventTitle: '' };
+    });
   }, []);
 
   const resetGame = useCallback(() => {
