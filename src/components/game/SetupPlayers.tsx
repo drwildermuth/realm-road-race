@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useGame } from '@/game/GameContext';
 import { Gender, PlayerClass } from '@/game/types';
 import { getRandomName, getClassLabel } from '@/game/names';
-import { getPlayerImage } from '@/game/portraits';
-import { getPortraitKey } from '@/game/names';
+import { getPlayerImage, assignUniquePortraits } from '@/game/portraits';
 
 const CLASS_BORDER: Record<PlayerClass, string> = {
   Duke: 'border-secondary',
@@ -15,6 +14,12 @@ export function SetupPlayers() {
   const { pendingRoles, setupPlayers } = useGame();
   const [configs, setConfigs] = useState<{ name: string; gender: Gender }[]>(
     pendingRoles.map(() => ({ name: '', gender: 'Man' as Gender }))
+  );
+
+  // Compute unique portrait keys reactively based on current gender selections
+  const uniqueKeys = useMemo(
+    () => assignUniquePortraits(pendingRoles, configs.map(c => c.gender)),
+    [pendingRoles, configs]
   );
 
   const updateConfig = (index: number, field: 'name' | 'gender', value: string) => {
@@ -41,7 +46,7 @@ export function SetupPlayers() {
       <p className="font-body text-lg text-muted-foreground mb-8">Name your players and choose their presentation.</p>
       <div className="grid gap-4 w-full max-w-4xl md:grid-cols-2 lg:grid-cols-3">
         {pendingRoles.map((role, i) => {
-          const portraitKey = getPortraitKey(role, configs[i].gender);
+          const portraitKey = uniqueKeys[i];
           const { src: imageSrc, isPortrait } = getPlayerImage(portraitKey, role);
           const classLabel = getClassLabel(role, configs[i].gender);
           return (
