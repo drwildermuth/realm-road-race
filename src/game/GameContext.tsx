@@ -14,7 +14,6 @@ interface GameState {
 }
 
 interface GameContextType extends GameState {
-  lastEventTitle: string;
   setPlayerCount: (count: number) => void;
   setupPlayers: (configs: { name: string; gender: Gender }[]) => void;
   makeChoice: (choiceIndex: number) => void;
