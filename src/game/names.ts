@@ -80,9 +80,10 @@ export function generateBackgroundStory(playerClass: PlayerClass): string {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+// Legacy helper - still used for setup preview. For actual player assignment, use assignUniquePortraits.
 export function getPortraitKey(playerClass: PlayerClass, gender: Gender): string {
   if (gender === 'Neutral') return 'crest';
-  return `${playerClass.toLowerCase()}-${gender.toLowerCase()}`;
+  return `${playerClass.toLowerCase()}-${gender.toLowerCase()}-0`;
 }
 
 export function getClassLabel(playerClass: PlayerClass, gender: Gender): string {
