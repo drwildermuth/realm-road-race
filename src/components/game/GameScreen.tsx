@@ -3,13 +3,15 @@ import { PlayerPanel } from './PlayerPanel';
 import { GameBoard } from './GameBoard';
 import { EventCard } from './EventCard';
 import { Checkpoint } from './Checkpoint';
+import { getPlayerImage } from '@/game/portraits';
 import dragonImg from '@/assets/dragon-decoration.png';
 
 export function GameScreen() {
   const { players, currentPlayerIndex, showCheckpoint, currentStage } = useGame();
   const currentPlayer = players[currentPlayerIndex];
-
   const allDone = currentPlayer && currentPlayer.position >= 15;
+
+  const playerImage = currentPlayer ? getPlayerImage(currentPlayer.portraitKey, currentPlayer.playerClass) : null;
 
   return (
     <div className="min-h-screen p-4 md:p-6">
@@ -21,9 +23,20 @@ export function GameScreen() {
 
       {/* Current Player Banner */}
       <div className="bg-primary text-primary-foreground rounded-lg px-4 py-3 mb-4 flex items-center justify-between">
-        <span className="font-heading font-bold text-lg">
-          Current Player: {currentPlayer?.title}
-        </span>
+        <div className="flex items-center gap-3">
+          {playerImage && (
+            <img
+              src={playerImage.src}
+              alt=""
+              className={`flex-shrink-0 ${playerImage.isPortrait ? 'w-8 h-8 rounded-full object-cover border border-primary-foreground/30' : 'w-7 h-7'}`}
+              width={32}
+              height={32}
+            />
+          )}
+          <span className="font-heading font-bold text-lg">
+            Current Player: {currentPlayer?.title}
+          </span>
+        </div>
         <span className="text-sm font-body opacity-80">
           {currentPlayer?.playerClass} • Stage {(currentPlayer?.position ?? 0) + 1}/15
         </span>
